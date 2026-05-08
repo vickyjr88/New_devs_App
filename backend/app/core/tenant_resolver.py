@@ -76,11 +76,24 @@ class TenantResolver:
         Args:
             user_id: User ID
             user_email: User email
+            token: Optional JWT token string
             
         Returns:
             Tenant ID
         """
-        # Fallback mapping by known user email.
+        # 1. Try to extract from token if provided
+        if token:
+            try:
+                import jwt
+                # Decode without verification just to get the tenant_id from claims
+                payload = jwt.decode(token, options={"verify_signature": False})
+                tenant_id = TenantResolver.resolve_tenant_from_token(payload)
+                if tenant_id:
+                    return tenant_id
+            except Exception as e:
+                logger.debug(f"Failed to extract tenant from token: {e}")
+
+        # 2. Fallback mapping by known user email
         if user_email == "sunset@propertyflow.com":
             return "tenant-a"
         if user_email == "ocean@propertyflow.com":
@@ -88,7 +101,7 @@ class TenantResolver:
         if user_email == "candidate@propertyflow.com":
             return "tenant-a"
             
-        # Default fallback
+        # 3. Default fallback
         return "tenant-a"
 
     @staticmethod
